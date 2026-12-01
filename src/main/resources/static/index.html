@@ -1,0 +1,252 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rewatch Roulette</title>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=Playfair+Display:wght@800&display=swap" rel="stylesheet">
+    <style>
+        :root { --velvet:#8e0f1c; --velvet-dark:#3a0509; --seat:#ffffff; --seat-dim:#5b5b5b; --pink:#ffb6d5; --red:#c8102e; --ink:#f4f1f1; --muted:#9b9696; }
+        * { box-sizing:border-box; }
+        body { margin:0; background:#000; color:var(--ink); font-family:'Oswald','Arial Narrow',sans-serif; overflow-x:hidden; }
+        .stage { position:relative; max-width:760px; margin:0 auto; padding:70px 20px 60px; text-align:center;
+            background:radial-gradient(ellipse at 50% 0%, #4a0710 0%, #000 55%); }
+        .curtain { position:absolute; top:0; width:26%; height:420px; pointer-events:none;
+            background:repeating-linear-gradient(90deg,#5c0a13 0 14px,#a3162a 14px 30px,#6d0c17 30px 44px);
+            box-shadow:inset 0 -60px 60px -20px #000; }
+        .curtain.l { left:0; clip-path:polygon(0 0,100% 0,60% 55%,45% 100%,0 100%); }
+        .curtain.r { right:0; clip-path:polygon(0 0,100% 0,100% 100%,55% 100%,40% 55%); }
+        h1 { position:relative; font-family:'Playfair Display',Georgia,serif; font-weight:800; font-size:clamp(2.2rem,8vw,3.6rem);
+            line-height:.95; margin:10px 0 6px; letter-spacing:-.5px; }
+        .sub { position:relative; font-size:.9rem; letter-spacing:.12em; color:var(--muted); }
+
+        .screen { position:relative; margin:36px auto 10px; width:min(520px,82%); min-height:150px; padding:26px 20px;
+            display:flex; flex-direction:column; justify-content:center; gap:6px; color:#06324a;
+            background:linear-gradient(180deg,#8fd6f5 0%,#d9f3ff 55%,#f6e6b8 100%);
+            transform:perspective(500px) rotateX(8deg); border-radius:4px; box-shadow:0 0 50px 8px #fff8, 0 0 0 4px #fff; }
+        .screen .big { font-size:clamp(1.4rem,5vw,2rem); font-weight:600; }
+        .screen .small { font-size:.95rem; }
+        .screen.err .big { font-size:1.2rem; }
+        .cta-row { position:relative; display:flex; gap:8px; justify-content:center; margin:14px 0 0; min-height:38px; }
+        .mini { border:1px solid #fff6; background:transparent; color:var(--ink); font:inherit; padding:7px 16px; border-radius:3px; cursor:pointer; }
+        .mini:hover { background:#fff2; }
+
+        .moods { position:relative; display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:34px 0 22px; }
+        .chip { font:inherit; background:#111; color:var(--ink); border:1px solid #444; padding:6px 16px; border-radius:3px; cursor:pointer; }
+        .chip.on { background:var(--pink); color:#3a0b1f; border-color:var(--pink); }
+
+        .map { display:inline-flex; flex-direction:column; gap:12px; align-items:stretch; margin:8px 0 0; }
+        .row { display:flex; align-items:center; gap:14px; }
+        .rl { width:20px; height:20px; border:1px solid #666; color:#999; font-size:.7rem; display:grid; place-items:center; flex:none; }
+        .seats { display:flex; gap:6px; }
+        .aisle { width:22px; }
+        .seat { position:relative; width:38px; height:38px; border:0; padding:0; cursor:pointer; background:var(--seat-dim); color:#222;
+            font:600 .95rem 'Oswald',sans-serif; border-radius:10px 10px 5px 5px; box-shadow:inset 0 -6px 0 #0004; }
+        .seat::before,.seat::after { content:''; position:absolute; bottom:3px; width:6px; height:20px; background:inherit; border-radius:3px; filter:brightness(.85); }
+        .seat::before { left:-4px; } .seat::after { right:-4px; }
+        .seat.free { background:var(--seat); }
+        .seat.pick { background:var(--pink); animation:glow 1.2s ease-in-out infinite alternate; }
+        .seat.sel { outline:2px solid var(--red); outline-offset:3px; }
+        .seat.flash { background:var(--pink); }
+        @keyframes glow { to { box-shadow:inset 0 -6px 0 #0004, 0 0 14px 3px var(--pink); } }
+        @media (prefers-reduced-motion:reduce) { .seat.pick { animation:none; } }
+        .seat:focus-visible,.chip:focus-visible,.mini:focus-visible,.btn:focus-visible { outline:2px solid var(--pink); outline-offset:3px; }
+
+        .legend { margin:34px auto 0; border-top:1px solid #222; padding-top:22px; display:flex; flex-direction:column; gap:10px; align-items:center; font-size:.95rem; }
+        .legend span { display:inline-flex; align-items:center; gap:8px; margin:0 8px; }
+        .sw { width:18px; height:18px; display:inline-block; }
+        .btns { display:flex; gap:14px; justify-content:center; margin-top:26px; }
+        .btn { font:600 1.1rem 'Oswald',sans-serif; border:0; padding:14px 26px; border-radius:3px; cursor:pointer; flex:1; max-width:260px; }
+        .btn.grey { background:#ddd; color:#888; }
+        .btn.red { background:linear-gradient(#e0183a,#9a0a22); color:#fff; }
+
+        h2 { position:relative; font-family:'Playfair Display',Georgia,serif; font-size:1.5rem; margin:56px 0 14px; }
+        form { position:relative; display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; text-align:left; }
+        input,select { font:inherit; padding:9px; border-radius:3px; border:1px solid #444; background:#111; color:var(--ink); }
+        form button { font:inherit; font-weight:600; background:var(--red); color:#fff; border:0; border-radius:3px; padding:9px; cursor:pointer; }
+        #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#222; border:1px solid #555; padding:10px 18px; border-radius:4px; display:none; }
+
+        .layout { position:relative; z-index:1; }
+        .nb { display:inline; }
+        .legend { align-items:flex-start; }
+        @media (min-width:960px) {
+            html,body { min-height:100vh; }
+            .stage { max-width:none; min-height:100vh; padding:34px 9vw 40px; display:flex; flex-direction:column; }
+            .curtain { position:fixed; width:17%; height:100vh; }
+            h1 { font-size:clamp(2.6rem,4.4vw,4.2rem); margin:0; }
+            .nb { display:none; }
+            .layout { flex:1; display:grid; grid-template-columns:1.5fr 1fr; gap:5vw; align-items:center; margin-top:10px; }
+            .screen { width:100%; min-height:clamp(170px,26vh,260px); margin-top:20px; }
+            .screen .big { font-size:clamp(1.8rem,3vw,2.8rem); }
+            .screen .small { font-size:1.1rem; }
+            .map { gap:clamp(12px,2.2vh,22px); margin-top:18px; }
+            .seat { width:clamp(42px,3.6vw,58px); height:clamp(42px,3.6vw,58px); font-size:1.15rem; }
+            .seat::before,.seat::after { height:55%; width:7px; }
+            .aisle { width:36px; }
+            .seats { gap:10px; }
+            .right { text-align:left; }
+            .moods { justify-content:flex-start; margin:0 0 22px; }
+            .btns { justify-content:flex-start; margin-top:0; }
+            .legend { margin-top:26px; }
+            .legend span { margin:0; }
+            h2 { margin:34px 0 12px; }
+            form { grid-template-columns:1fr 1fr; }
+            form input[name="title"], form button { grid-column:1 / -1; }
+        }
+        @media (min-width:1500px) { .layout { grid-template-columns:1.7fr 1fr; } }
+    </style>
+</head>
+<body>
+<div class="stage">
+    <div class="curtain l"></div><div class="curtain r"></div>
+    <h1>Rewatch<br class="nb"> Roulette</h1>
+    <div class="sub">PICK A SEAT. PICK A MOVIE YOU LOVED AND FORGOT.</div>
+
+    <div class="layout">
+        <section class="left">
+            <div class="screen" id="screen">
+                <div class="big" id="big">Now showing: your neglected favorites</div>
+                <div class="small" id="small">Choose a mood, then book tonight's movie.</div>
+            </div>
+            <div class="cta-row" id="cta"></div>
+            <div class="map" id="map"></div>
+        </section>
+
+        <aside class="right">
+            <div class="moods" id="moods"></div>
+            <div class="btns">
+                <button class="btn grey" id="reset">Select mood again</button>
+                <button class="btn red" id="spin">Book tonight's movie</button>
+            </div>
+            <div class="legend">
+                <span><i class="sw" style="background:#fff"></i>Overdue favorite</span>
+                <span><i class="sw" style="background:#5b5b5b"></i>Watched recently or not a favorite</span>
+                <span><i class="sw" style="background:var(--pink)"></i>Tonight's pick</span>
+            </div>
+            <h2>Log a movie</h2>
+            <form id="addForm">
+                <input name="title" placeholder="Title" required>
+                <input name="rating" type="number" min="1" max="10" placeholder="Rating 1-10" required>
+                <select name="mood"><option>cozy</option><option>sad</option><option>hyped</option><option>nostalgic</option></select>
+                <input name="lastWatched" type="date" required>
+                <button type="submit">Add seat</button>
+            </form>
+        </aside>
+    </div>
+</div>
+<div id="toast"></div>
+
+<script>
+    const MOODS = ['any','cozy','sad','hyped','nostalgic'];
+    const PER_ROW = 6;
+    let mood = 'any', movies = [], overdueIds = new Set(), selected = null, pickId = null;
+    const $ = id => document.getElementById(id);
+
+    function toast(msg) { const t=$('toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',2500); }
+
+    async function api(path, opts) {
+        const res = await fetch(path, opts);
+        if (!res.ok) {
+            let msg = 'Error ' + res.status;
+            try { const j = await res.json(); if (j.message) msg = j.message; } catch (e) {}
+            throw new Error(msg);
+        }
+        return res.status === 204 ? null : res.json();
+    }
+    const daysSince = d => Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
+
+    function showScreen(big, small, err) {
+        $('screen').classList.toggle('err', !!err);
+        $('big').textContent = big; $('small').textContent = small;
+    }
+    function describe(m) { return m.rating + '/10, ' + m.mood + ', last watched ' + daysSince(m.lastWatched) + ' days ago'; }
+
+    function renderCta() {
+        const box = $('cta'); box.replaceChildren();
+        const m = movies.find(x => x.id === selected);
+        if (!m) return;
+        const done = document.createElement('button'); done.className='mini'; done.textContent='Mark as rewatched';
+        done.onclick = async () => { await api('/api/movies/'+m.id+'/rewatched',{method:'PUT'}); toast('"'+m.title+'" marked as watched today'); selected=null; pickId=null; load(); };
+        const del = document.createElement('button'); del.className='mini'; del.textContent='Delete seat';
+        del.onclick = async () => { await api('/api/movies/'+m.id,{method:'DELETE'}); toast('Removed "'+m.title+'"'); selected=null; pickId=null; load(); };
+        box.append(done, del);
+    }
+
+    function renderMap() {
+        const rows = [];
+        for (let i = 0; i < movies.length; i += PER_ROW) rows.push(movies.slice(i, i + PER_ROW));
+        $('map').replaceChildren(...rows.map((r, ri) => {
+            const row = document.createElement('div'); row.className = 'row';
+            const label = document.createElement('div'); label.className='rl'; label.textContent = String.fromCharCode(65 + ri);
+            const seats = document.createElement('div'); seats.className = 'seats';
+            r.forEach((m, i) => {
+                if (i === 3) { const a = document.createElement('div'); a.className='aisle'; seats.appendChild(a); }
+                const s = document.createElement('button');
+                s.className = 'seat' + (overdueIds.has(m.id) ? ' free' : '') + (m.id === pickId ? ' pick' : '') + (m.id === selected ? ' sel' : '');
+                s.dataset.id = m.id;
+                s.textContent = m.title.charAt(0).toUpperCase();
+                s.title = m.title;
+                s.setAttribute('aria-label', m.title + ', ' + describe(m));
+                s.onclick = () => { selected = m.id; showScreen(m.title, describe(m)); renderMap(); renderCta(); };
+                seats.appendChild(s);
+            });
+            row.append(label, seats);
+            return row;
+        }));
+    }
+
+    async function load() {
+        const [all, overdue] = await Promise.all([api('/api/movies'), api('/api/rewatch/overdue')]);
+        movies = all; overdueIds = new Set(overdue.map(m => m.id));
+        renderMap(); renderCta();
+    }
+
+    function renderMoods() {
+        $('moods').replaceChildren(...MOODS.map(m => {
+            const b = document.createElement('button'); b.className = 'chip' + (m === mood ? ' on' : ''); b.textContent = m;
+            b.onclick = () => { mood = m; renderMoods(); }; return b;
+        }));
+    }
+
+    $('reset').onclick = () => {
+        mood = 'any'; selected = null; pickId = null; renderMoods(); renderMap(); renderCta();
+        showScreen('Now showing: your neglected favorites', "Choose a mood, then book tonight's movie.");
+    };
+
+    $('spin').onclick = async () => {
+        selected = null; pickId = null; renderCta();
+        const free = [...document.querySelectorAll('.seat.free')];
+        let k = 0;
+        const timer = setInterval(() => {
+            free.forEach(s => s.classList.remove('flash'));
+            if (free.length) free[k++ % free.length].classList.add('flash');
+        }, 110);
+        await new Promise(r => setTimeout(r, 1200));
+        clearInterval(timer);
+        free.forEach(s => s.classList.remove('flash'));
+        try {
+            const m = await api('/api/rewatch' + (mood === 'any' ? '' : '?mood=' + mood));
+            pickId = m.id; selected = m.id;
+            showScreen(m.title, describe(m));
+            renderMap(); renderCta();
+        } catch (e) {
+            showScreen(e.message, 'Try another mood or log more movies.', true);
+            renderMap();
+        }
+    };
+
+    $('addForm').onsubmit = async e => {
+        e.preventDefault();
+        const f = new FormData(e.target);
+        try {
+            await api('/api/movies', { method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({ title:f.get('title'), rating:Number(f.get('rating')), mood:f.get('mood'), lastWatched:f.get('lastWatched') }) });
+            e.target.reset(); toast('Seat added'); load();
+        } catch (err) { toast('Could not add movie: ' + err.message); }
+    };
+
+    renderMoods(); load();
+</script>
+</body>
+</html>
