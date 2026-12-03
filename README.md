@@ -6,7 +6,7 @@ A movie counts as **overdue** when its rating is 8 or higher and it was last wat
 
 ## Tech
 
-Java 21, Spring Boot, Spring Web, Validation, Maven. Data is stored in memory and resets on every restart.
+Java 21, Spring Boot, Spring Web, Validation, Spring Data JPA, H2 database, Spring Security, Maven. Movies are saved in an H2 database file (the `data/` folder), so they survive restarts.
 
 ## Run it
 
@@ -18,6 +18,17 @@ Or from a terminal:
 ```
 
 Then open http://localhost:8081/ for the web page.
+
+## Login
+
+Every page and endpoint requires a login.
+
+| Username | Password | Can do |
+|----------|----------|--------|
+| user | popcorn | Everything except delete |
+| admin | director | Everything, including delete and the H2 console |
+
+The database console is at http://localhost:8081/h2-console (JDBC URL `jdbc:h2:file:./data/rewatch`, user `sa`, empty password).
 
 ## Endpoints
 
@@ -34,13 +45,13 @@ Then open http://localhost:8081/ for the web page.
 ## Try it with curl
 
 ```bash
-curl http://localhost:8081/api/rewatch/overdue
-curl "http://localhost:8081/api/rewatch?mood=nostalgic"
-curl -X POST http://localhost:8081/api/movies \
+curl -u user:popcorn http://localhost:8081/api/rewatch/overdue
+curl -u user:popcorn "http://localhost:8081/api/rewatch?mood=nostalgic"
+curl -u user:popcorn -X POST http://localhost:8081/api/movies \
   -H "Content-Type: application/json" \
   -d '{"title":"Up","rating":9,"mood":"sad","lastWatched":"2023-01-10"}'
-curl -X PUT http://localhost:8081/api/movies/1/rewatched
-curl -X DELETE http://localhost:8081/api/movies/6
+curl -u user:popcorn -X PUT http://localhost:8081/api/movies/1/rewatched
+curl -u admin:director -X DELETE http://localhost:8081/api/movies/6
 ```
 
 ## Calling the API from Java
