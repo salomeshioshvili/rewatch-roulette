@@ -25,8 +25,12 @@ public class SecurityConfig {
                         .requestMatchers("/h2-console/**").hasRole("ADMIN")
                         // everything else just needs a logged-in user
                         .anyRequest().authenticated())
-                // browser: login page
-                .formLogin(Customizer.withDefaults())
+                // browser: our own cinema-styled login page (static/login.html)
+                .formLogin(form -> form
+                        .loginPage("/login.html")
+                        .loginProcessingUrl("/login")
+                        .failureUrl("/login.html?error")
+                        .permitAll())
                 // curl / RestClient: username + password sent with each request
                 .httpBasic(Customizer.withDefaults())
                 // kept off so curl and the page's fetch() calls can POST/PUT/DELETE
